@@ -36,6 +36,17 @@ public class MatrixHelper {
      * @param norm The normal vector to transform (in packed format)
      * @return The transformed normal vector (in packed format)
      */
+    /**
+     * Compatibility overload matching the Sodium 0.5.8 API.
+     *
+     * @param matrix The transformation matrices
+     * @param direction The unit vector (direction) to use
+     * @return A transformed normal in packed format
+     */
+    public static int transformNormal(Matrix3f matrix, Direction direction) {
+        return transformNormal(matrix, false, direction);
+    }
+
     public static int transformNormal(Matrix3f mat, int norm) {
         // The unpacked normal vector
         float x = NormI8.unpackX(norm);

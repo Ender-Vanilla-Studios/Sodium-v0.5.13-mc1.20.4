@@ -1,7 +1,5 @@
 package me.jellysquid.mods.sodium.client.gl.arena;
 
-import me.jellysquid.mods.sodium.client.util.UInt32;
-
 public class GlBufferSegment {
     private final GlBufferArena arena;
 
@@ -13,33 +11,30 @@ public class GlBufferSegment {
     private GlBufferSegment next;
     private GlBufferSegment prev;
 
-    public GlBufferSegment(GlBufferArena arena, long offset, long length) {
+    public GlBufferSegment(GlBufferArena arena, int offset, int length) {
         this.arena = arena;
-        this.offset = UInt32.downcast(offset);
-        this.length = UInt32.downcast(length);
+        this.offset = offset;
+        this.length = length;
     }
 
-    /* Uint32 */
-    protected long getEnd() {
+    protected int getEnd() {
         return this.getOffset() + this.getLength();
     }
 
-    /* Uint32 */
-    public long getOffset() {
-        return UInt32.upcast(this.offset);
+    public int getOffset() {
+        return this.offset;
     }
 
-    /* Uint32 */
-    public long getLength() {
-        return UInt32.upcast(this.length);
+    public int getLength() {
+        return this.length;
     }
 
-    protected void setOffset(long offset /* Uint32 */) {
-        this.offset = UInt32.downcast(offset);
+    protected void setOffset(int offset) {
+        this.offset = offset;
     }
 
-    protected void setLength(long length /* Uint32 */) {
-        this.length = UInt32.downcast(length);
+    protected void setLength(int length) {
+        this.length = length;
     }
 
     protected void setFree(boolean free) {

@@ -60,7 +60,7 @@ public class GlBufferArena {
 
         this.transferSegments(commandList, pendingCopies, newCapacity);
 
-        this.head = new GlBufferSegment(this, 0, tail);
+        this.head = new GlBufferSegment(this, 0, (int) tail);
         this.head.setFree(true);
 
         if (usedSegments.isEmpty()) {
@@ -83,17 +83,17 @@ public class GlBufferArena {
         for (int i = 0; i < usedSegments.size(); i++) {
             GlBufferSegment s = usedSegments.get(i);
 
-            if (currentCopyCommand == null || currentCopyCommand.getReadOffset() + currentCopyCommand.getLength() != s.getOffset()) {
+            if (currentCopyCommand == null || readEnd(currentCopyCommand) != Integer.toUnsignedLong(s.getOffset())) {
                 if (currentCopyCommand != null) {
                     pendingCopies.add(currentCopyCommand);
                 }
 
-                currentCopyCommand = new PendingBufferCopyCommand(s.getOffset(), writeOffset, s.getLength());
+                currentCopyCommand = new PendingBufferCopyCommand(s.getOffset(), (int) writeOffset, s.getLength());
             } else {
-                currentCopyCommand.setLength(currentCopyCommand.getLength() + s.getLength());
+                currentCopyCommand.length += s.getLength();
             }
 
-            s.setOffset(writeOffset);
+            s.setOffset((int) writeOffset);
 
             if (i + 1 < usedSegments.size()) {
                 s.setNext(usedSegments.get(i + 1));
@@ -117,6 +117,10 @@ public class GlBufferArena {
         return pendingCopies;
     }
 
+    private static long readEnd(PendingBufferCopyCommand command) {
+        return Integer.toUnsignedLong(command.readOffset) + Integer.toUnsignedLong(command.length);
+    }
+
     private void transferSegments(CommandList commandList, Collection<PendingBufferCopyCommand> list, long capacity) {
         if (capacity >= (1L << 32)) {
             throw new IllegalArgumentException("Maximum arena buffer size is 4 GiB");
@@ -129,9 +133,9 @@ public class GlBufferArena {
 
         for (PendingBufferCopyCommand cmd : list) {
             commandList.copyBufferSubData(srcBufferObj, dstBufferObj,
-                    cmd.getReadOffset() * this.stride,
-                    cmd.getWriteOffset() * this.stride,
-                    cmd.getLength() * this.stride);
+                    ((long) cmd.readOffset) * this.stride,
+                    ((long) cmd.writeOffset) * this.stride,
+                    ((long) cmd.length) * this.stride);
         }
 
         commandList.deleteBuffer(srcBufferObj);
@@ -157,12 +161,12 @@ public class GlBufferArena {
         return used;
     }
 
-    public long getDeviceUsedMemory() {
-        return this.used * this.stride;
+    public int getDeviceUsedMemory() {
+        return (int) (this.used * this.stride);
     }
 
-    public long getDeviceAllocatedMemory() {
-        return this.capacity * this.stride;
+    public int getDeviceAllocatedMemory() {
+        return (int) (this.capacity * this.stride);
     }
 
     private GlBufferSegment alloc(int size) {
@@ -310,11 +314,18 @@ public class GlBufferArena {
         }
 
         // Copy the data into our staging buffer, then copy it into the arena's buffer
-        this.stagingBuffer.enqueueCopy(commandList, data, this.arenaBuffer, dst.getOffset() * this.stride);
+        this.stagingBuffer.enqueueCopy(commandList, data, this.arenaBuffer, ((long) dst.getOffset()) * this.stride);
 
         upload.setResult(dst);
 
         return true;
+    }
+
+    /**
+     * Compatibility overload matching the Sodium 0.5.8 API.
+     */
+    public void ensureCapacity(CommandList commandList, int elementCount) {
+        this.ensureCapacity(commandList, (long) elementCount);
     }
 
     public void ensureCapacity(CommandList commandList, long elementCount) {
@@ -338,9 +349,12 @@ public class GlBufferArena {
         int used = 0;
 
         while (seg != null) {
-            if (seg.getOffset() < 0) {
+            long segOffset = Integer.toUnsignedLong(seg.getOffset());
+            long segEnd = Integer.toUnsignedLong(seg.getEnd());
+
+            if (segOffset < 0) {
                 throw new IllegalStateException("segment.start < 0: out of bounds");
-            } else if (seg.getEnd() > this.capacity) {
+            } else if (segEnd > this.capacity) {
                 throw new IllegalStateException("segment.end > arena.capacity: out of bounds");
             }
 
@@ -351,9 +365,9 @@ public class GlBufferArena {
             GlBufferSegment next = seg.getNext();
 
             if (next != null) {
-                if (next.getOffset() < seg.getEnd()) {
+                if (Integer.toUnsignedLong(next.getOffset()) < segEnd) {
                     throw new IllegalStateException("segment.next.start < segment.end: overlapping segments (corrupted)");
-                } else if (next.getOffset() > seg.getEnd()) {
+                } else if (Integer.toUnsignedLong(next.getOffset()) > segEnd) {
                     throw new IllegalStateException("segment.next.start > segment.end: not truly connected (sparsity error)");
                 }
 
@@ -367,9 +381,9 @@ public class GlBufferArena {
             GlBufferSegment prev = seg.getPrev();
 
             if (prev != null) {
-                if (prev.getEnd() > seg.getOffset()) {
+                if (Integer.toUnsignedLong(prev.getEnd()) > segOffset) {
                     throw new IllegalStateException("segment.prev.end > segment.start: overlapping segments (corrupted)");
-                } else if (prev.getEnd() < seg.getOffset()) {
+                } else if (Integer.toUnsignedLong(prev.getEnd()) < segOffset) {
                     throw new IllegalStateException("segment.prev.end < segment.start: not truly connected (sparsity error)");
                 }
 

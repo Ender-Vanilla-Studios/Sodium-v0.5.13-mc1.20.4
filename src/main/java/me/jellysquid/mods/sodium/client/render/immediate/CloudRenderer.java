@@ -19,6 +19,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.resource.Resource;
+import net.minecraft.resource.ResourceFactory;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
@@ -58,6 +59,22 @@ public class CloudRenderer {
 
     public CloudRenderer(ResourceManager resourceManager) {
         this.reloadTextures(resourceManager);
+    }
+
+    /**
+     * Compatibility constructor matching the Sodium 0.5.8 API.
+     */
+    public CloudRenderer(ResourceFactory factory) {
+        this.reloadTextures(factory);
+    }
+
+    /**
+     * Compatibility overload matching the Sodium 0.5.8 API.
+     */
+    public void reloadTextures(ResourceFactory factory) {
+        this.reloadTextures(factory instanceof ResourceManager resourceManager
+                ? resourceManager
+                : MinecraftClient.getInstance().getResourceManager());
     }
 
     public void render(@Nullable ClientWorld level, ClientPlayerEntity player, MatrixStack matrices, Matrix4f projectionMatrix, float ticks, float tickDelta, double cameraX, double cameraY, double cameraZ) {

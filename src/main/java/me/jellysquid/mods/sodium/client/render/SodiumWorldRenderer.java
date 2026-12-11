@@ -225,6 +225,14 @@ public class SodiumWorldRenderer {
     /**
      * Performs a render pass for the given {@link RenderLayer} and draws all visible chunks for it.
      */
+    /**
+     * Compatibility overload matching the Sodium 0.5.8 API, which passed the matrix stack instead of
+     * pre-computed chunk render matrices.
+     */
+    public void drawChunkLayer(RenderLayer renderLayer, MatrixStack matrixStack, double x, double y, double z) {
+        this.drawChunkLayer(renderLayer, ChunkRenderMatrices.from(matrixStack), x, y, z);
+    }
+
     public void drawChunkLayer(RenderLayer renderLayer, ChunkRenderMatrices matrices, double x, double y, double z) {
         if (renderLayer == RenderLayer.getSolid()) {
             this.renderSectionManager.renderLayer(matrices, DefaultTerrainRenderPasses.SOLID, x, y, z);

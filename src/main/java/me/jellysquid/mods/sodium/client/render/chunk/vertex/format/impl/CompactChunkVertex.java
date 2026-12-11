@@ -3,6 +3,7 @@ package me.jellysquid.mods.sodium.client.render.chunk.vertex.format.impl;
 import me.jellysquid.mods.sodium.client.gl.attribute.GlVertexAttributeFormat;
 import me.jellysquid.mods.sodium.client.gl.attribute.GlVertexFormat;
 import me.jellysquid.mods.sodium.client.render.chunk.shader.ChunkShaderBindingPoints;
+import me.jellysquid.mods.sodium.client.render.chunk.terrain.material.Material;
 import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkMeshAttribute;
 import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
@@ -25,6 +26,36 @@ public class CompactChunkVertex implements ChunkVertexType {
     private static final float MODEL_ORIGIN = 8.0f;
     private static final float MODEL_RANGE = 32.0f;
 
+    /**
+     * The scale to be applied to the quantized position values to obtain the original coordinates.
+     */
+    private static final float POSITION_SCALE = MODEL_RANGE / POSITION_MAX_VALUE;
+
+    /**
+     * The translation to be applied to the quantized position values to obtain the original coordinates.
+     */
+    private static final float POSITION_OFFSET = -MODEL_ORIGIN;
+
+    /**
+     * The scale to be applied to the quantized texture coordinates to obtain the original coordinates.
+     */
+    private static final float TEXTURE_SCALE = 1.0f / TEXTURE_MAX_VALUE;
+
+    @Override
+    public float getPositionScale() {
+        return POSITION_SCALE;
+    }
+
+    @Override
+    public float getPositionOffset() {
+        return POSITION_OFFSET;
+    }
+
+    @Override
+    public float getTextureScale() {
+        return TEXTURE_SCALE;
+    }
+
     @Override
     public GlVertexFormat<ChunkMeshAttribute> getVertexFormat() {
         return VERTEX_FORMAT;
@@ -32,28 +63,55 @@ public class CompactChunkVertex implements ChunkVertexType {
 
     @Override
     public ChunkVertexEncoder getEncoder() {
-        return (ptr, material, vertices, section) -> {
-            // Calculate the center point of the texture region which is mapped to the quad
-            float texCentroidU = 0.0f;
-            float texCentroidV = 0.0f;
+        return new ChunkVertexEncoder() {
+            @Override
+            public long write(long ptr, Material material, Vertex[] vertices, int sectionIndex) {
+                // Calculate the center point of the texture region which is mapped to the quad
+                float texCentroidU = 0.0f;
+                float texCentroidV = 0.0f;
 
-            for (var vertex : vertices) {
-                texCentroidU += vertex.u;
-                texCentroidV += vertex.v;
+                for (var vertex : vertices) {
+                    texCentroidU += vertex.u;
+                    texCentroidV += vertex.v;
+                }
+
+                texCentroidU *= (1.0f / 4.0f);
+                texCentroidV *= (1.0f / 4.0f);
+
+                for (int i = 0; i < 4; i++) {
+                    var vertex = vertices[i];
+
+                    int x = quantizePosition(vertex.x);
+                    int y = quantizePosition(vertex.y);
+                    int z = quantizePosition(vertex.z);
+
+                    int u = encodeTexture(texCentroidU, vertex.u);
+                    int v = encodeTexture(texCentroidV, vertex.v);
+
+                    int light = encodeLight(vertex.light);
+
+                    MemoryUtil.memPutInt(ptr +  0L, packPositionHi(x, y, z));
+                    MemoryUtil.memPutInt(ptr +  4L, packPositionLo(x, y, z));
+                    MemoryUtil.memPutInt(ptr +  8L, vertex.color);
+                    MemoryUtil.memPutInt(ptr + 12L, packTexture(u, v));
+                    MemoryUtil.memPutInt(ptr + 16L, packLightAndData(light, material.bits(), sectionIndex));
+
+                    ptr += STRIDE;
+                }
+
+                return ptr;
             }
 
-            texCentroidU *= (1.0f / 4.0f);
-            texCentroidV *= (1.0f / 4.0f);
-
-            for (int i = 0; i < 4; i++) {
-                var vertex = vertices[i];
-
+            @Override
+            public long write(long ptr, Material material, Vertex vertex, int sectionIndex) {
+                // Single-vertex encoding, as exposed by the Sodium 0.5.8 API. The texture coordinates are
+                // quantized without the centroid-based bias, since the centroid of a quad is not known here.
                 int x = quantizePosition(vertex.x);
                 int y = quantizePosition(vertex.y);
                 int z = quantizePosition(vertex.z);
 
-                int u = encodeTexture(texCentroidU, vertex.u);
-                int v = encodeTexture(texCentroidV, vertex.v);
+                int u = encodeTextureUnbiased(vertex.u);
+                int v = encodeTextureUnbiased(vertex.v);
 
                 int light = encodeLight(vertex.light);
 
@@ -61,12 +119,10 @@ public class CompactChunkVertex implements ChunkVertexType {
                 MemoryUtil.memPutInt(ptr +  4L, packPositionLo(x, y, z));
                 MemoryUtil.memPutInt(ptr +  8L, vertex.color);
                 MemoryUtil.memPutInt(ptr + 12L, packTexture(u, v));
-                MemoryUtil.memPutInt(ptr + 16L, packLightAndData(light, material.bits(), section));
+                MemoryUtil.memPutInt(ptr + 16L, packLightAndData(light, material.bits(), sectionIndex));
 
-                ptr += STRIDE;
+                return ptr + STRIDE;
             }
-
-            return ptr;
         };
     }
 
@@ -105,6 +161,10 @@ public class CompactChunkVertex implements ChunkVertexType {
         int quantized = Math.round(x * TEXTURE_MAX_VALUE) + bias;
 
         return (quantized & 0x7FFF) | (sign(bias) << 15);
+    }
+
+    private static int encodeTextureUnbiased(float x) {
+        return Math.round(x * TEXTURE_MAX_VALUE) & 0x7FFF;
     }
 
     private static int encodeLight(int light) {

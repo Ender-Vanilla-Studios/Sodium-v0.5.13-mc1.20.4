@@ -82,7 +82,7 @@ public class SectionRenderDataStorage {
         var data = this.getDataPointer(sectionIndex);
 
         for (int facing = 0; facing < ModelQuadFacing.COUNT; facing++) {
-            SectionRenderDataUnsafe.setVertexOffset(data, facing, offset);
+            SectionRenderDataUnsafe.setVertexOffset(data, facing, (int) offset);
 
             var count = SectionRenderDataUnsafe.getElementCount(data, facing);
             offset += (count / 6) * 4; // convert elements back into vertices

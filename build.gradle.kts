@@ -2,7 +2,7 @@ object Constants {
     // https://fabricmc.net/develop/
     const val MINECRAFT_VERSION: String = "1.20.4"
     const val YARN_VERSION: String = "1.20.4+build.3"
-    const val FABRIC_LOADER_VERSION: String = "0.16.10"
+    const val FABRIC_LOADER_VERSION: String = "0.20.1"
     const val FABRIC_API_VERSION: String = "0.96.0+1.20.4"
 
     // https://semver.org/
@@ -10,10 +10,6 @@ object Constants {
 }
 
 plugins {
-    // Unlike most projects, we choose to pin the specific version of Loom.
-    // This prevents a lot of issues where the build script can fail randomly because the Fabric Maven server
-    // is not reachable for some reason, and it makes builds much more reproducible. Observation also shows that it
-    // really helps to improve startup times on slow connections.
     id("fabric-loom") version "1.9.2"
 }
 
@@ -27,7 +23,7 @@ base {
 loom {
     mixin {
         defaultRefmapName = "sodium.refmap.json"
-        useLegacyMixinAp = false
+        useLegacyMixinAp = true
     }
 
     accessWidenerPath = file("src/main/resources/sodium.accesswidener")

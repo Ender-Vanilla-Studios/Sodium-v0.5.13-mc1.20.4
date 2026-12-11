@@ -34,9 +34,9 @@ public class ClientChunkManagerMixin {
                     shift = At.Shift.AFTER
             )
     )
-    private void onChunkUnloaded(int chunkX, int chunkZ, CallbackInfo ci) {
+    private void onChunkUnloaded(ChunkPos pos, CallbackInfo ci) {
         ChunkTrackerHolder.get(this.world)
-                .onChunkStatusRemoved(chunkX, chunkZ, ChunkStatus.FLAG_HAS_BLOCK_DATA);
+                .onChunkStatusRemoved(pos.x, pos.z, ChunkStatus.FLAG_HAS_BLOCK_DATA);
     }
 
     @Inject(

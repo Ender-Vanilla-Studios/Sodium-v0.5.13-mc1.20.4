@@ -95,4 +95,11 @@ public class BakedModelEncoder {
             writer.push(stack, buffer, 4, ModelVertex.FORMAT);
         }
     }
+
+    /**
+     * Compatibility overload matching the Sodium 0.5.8 API, which did not pass an explicit alpha value.
+     */
+    public static void writeQuadVertices(VertexBufferWriter writer, MatrixStack.Entry matrices, ModelQuadView quad, float r, float g, float b, float[] brightnessTable, boolean colorize, int[] light, int overlay) {
+        writeQuadVertices(writer, matrices, quad, r, g, b, 1.0F, brightnessTable, colorize, light, overlay);
+    }
 }

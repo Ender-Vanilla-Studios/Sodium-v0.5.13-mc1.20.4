@@ -242,8 +242,6 @@ public class SodiumOptionsGUI extends Screen implements ScreenPromptable {
     public void render(DrawContext drawContext, int mouseX, int mouseY, float delta) {
         this.updateControls();
 
-        super.renderBackground(drawContext);
-
         super.render(drawContext, this.prompt != null ? -1 : mouseX, this.prompt != null ? -1 : mouseY, delta);
 
         if (this.hoveredElement != null) {

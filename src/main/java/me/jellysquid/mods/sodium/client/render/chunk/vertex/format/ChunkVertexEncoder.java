@@ -5,6 +5,13 @@ import me.jellysquid.mods.sodium.client.render.chunk.terrain.material.Material;
 public interface ChunkVertexEncoder {
     long write(long ptr, Material material, Vertex[] vertices, int sectionIndex);
 
+    /**
+     * Writes a single vertex into the buffer.
+     * <p>
+     * This overload exists for compatibility with the Sodium 0.5.8 API, which encoded one vertex per call.
+     */
+    long write(long ptr, Material material, Vertex vertex, int sectionIndex);
+
     class Vertex {
         public float x;
         public float y;

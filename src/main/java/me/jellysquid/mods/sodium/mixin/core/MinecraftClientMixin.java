@@ -79,7 +79,7 @@ public class MinecraftClientMixin {
      * Check for problematic core shader resource packs after the initial game launch.
      */
     @Inject(method = "onInitFinished", at = @At("TAIL"))
-    private void postInit(RealmsClient realms, ResourceReload reload, RunArgs.QuickPlay quickPlay, CallbackInfo ci) {
+    private void postInit(MinecraftClient.LoadingContext context, CallbackInfoReturnable<Runnable> cir) {
         ResourcePackScanner.checkIfCoreShaderLoaded(this.resourceManager);
     }
 
